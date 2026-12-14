@@ -776,7 +776,6 @@ export const MultiMediaComponent: FC<{
     onChange,
     value,
     allData,
-    dummy,
     toolBar,
     toolBarEnd,
     toolsClassName,
