@@ -35,7 +35,7 @@ export const mcpConnectorUrls = {
 // the agent installs the CLI itself and asks you for the API key
 export const chatOnlyMcpClients = {
   'Grok Bot':
-    'Install the Postify CLI with `npm install -g postiz`, then install the Postify skill with `npx skills add gitroomhq/postiz-agent`. Ask me for my Postify API key and set it as the POSTIZ_API_KEY environment variable before using the CLI.',
+    'Install the Postify CLI with `npm install -g postiz`, then install the Postify skill with `npx skills add gitroomhq/postiz-agent`. Ask me for my Postify API key and API URL and set them as the POSTIZ_API_KEY and POSTIZ_API_URL environment variables before using the CLI.',
 } as const;
 
 export const mcpClients = [
@@ -314,9 +314,9 @@ const McpSection = ({
   mcpBase: string;
 }) => {
   const t = useT();
-  const { billingEnabled } = useVariables();
   const [activeClient, setActiveClient] = useState<AnyMcpClient>('Claude');
-  const officialConnectors = billingEnabled || isSelfHosted;
+  // Postify: the directory connectors sign in through Postiz Cloud, so they stay off
+  const officialConnectors = false;
   // the directory connectors come first wherever they work
   const tabs: Array<'official' | McpAuth> = officialConnectors
     ? ['official', 'oauth', 'apikey']
@@ -578,8 +578,12 @@ export const localCliSteps = [
     code: 'npm install -g postiz',
   },
   {
-    label: 'Run: postiz auth:login',
-    code: 'postiz auth:login',
+    label: 'Point the CLI at Postify',
+    code: 'export POSTIZ_API_URL="{API_URL}"',
+  },
+  {
+    label: 'Set your API key from this page',
+    code: 'export POSTIZ_API_KEY="<your API key>"',
   },
   {
     label: 'Install the Postify skill for your AI agent',
@@ -593,6 +597,10 @@ const ciCliSteps = [
     code: 'npm install -g postiz',
   },
   {
+    label: 'Point the CLI at Postify',
+    code: 'export POSTIZ_API_URL="{API_URL}"',
+  },
+  {
     label: 'Set your API key as an environment variable',
     code: 'export POSTIZ_API_KEY="{API_KEY}"',
   },
@@ -602,17 +610,28 @@ const ciCliSteps = [
   },
 ] as const;
 
-const CliSection = ({ apiKey }: { apiKey: string }) => {
+const CliSection = ({
+  apiKey,
+  apiUrl,
+}: {
+  apiKey: string;
+  apiUrl: string;
+}) => {
   const t = useT();
   const [mode, setMode] = useState<'local' | 'ci'>('local');
   const [revealed, setRevealed] = useState(false);
 
   const steps =
     mode === 'local'
-      ? localCliSteps.map((step) => ({ ...step }))
+      ? localCliSteps.map((step) => ({
+          ...step,
+          code: step.code.replace('{API_URL}', apiUrl),
+        }))
       : ciCliSteps.map((step) => ({
           ...step,
-          code: step.code.replace('{API_KEY}', apiKey),
+          code: step.code
+            .replace('{API_URL}', apiUrl)
+            .replace('{API_KEY}', apiKey),
         }));
 
   const displaySteps =
@@ -914,7 +933,7 @@ const PublicApiContent = () => {
         </div>
       </div>
 
-      <CliSection apiKey={user.publicApi} />
+      <CliSection apiKey={user.publicApi} apiUrl={backendUrl} />
 
       <McpSection user={user} mcpBase={mcpBase} />
     </div>

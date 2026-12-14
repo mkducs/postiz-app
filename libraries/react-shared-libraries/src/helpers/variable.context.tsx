@@ -17,6 +17,8 @@ interface VariableContextInterface {
   backendUrl: string;
   environment: string;
   discordUrl: string;
+  termsUrl?: string;
+  privacyUrl?: string;
   uploadDirectory: string;
   facebookPixel: string;
   xPixel: string;
@@ -56,6 +58,8 @@ const VariableContext = createContext({
   storageProvider: 'local',
   backendUrl: '',
   discordUrl: '',
+  termsUrl: '',
+  privacyUrl: '',
   uploadDirectory: '',
   isSecured: false,
   telegramBotName: '',
